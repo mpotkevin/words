@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詞語記憶產生器</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chosen Palette: Sunny Comfort (Background #FFEF96, Surface rgba(255,255,255,0.8), Primary #3b82f6) -->
+    <!-- Chosen Palette: Sunny Comfort (Background #FFEF96, Surface rgba(255,255,255,0.85), Primary #3b82f6) -->
     <style>
         body { 
             background-color: #FFEF96; 
@@ -27,7 +27,6 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         
-        /* 輕微的按鈕懸停動畫 */
         .btn-hover {
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
@@ -40,12 +39,14 @@
 <body class="min-h-screen flex flex-col items-center p-6 md:p-12 font-sans">
 
     <!-- Application Structure Plan:
-         這是一個為長者與治療師設計的 SPA 互動應用。
-         1. 頂部區塊：標題與核心設定卡片，採用柔和的磨砂玻璃效果，將設定功能分類。
-         2. 設定邏輯：包含詞源切換、時間間隔與數量輸入。
-         3. 互動回饋：將原本過大的按鈕調整為「舒適比例」，維持高辨識度但減少視覺侵略性。
-         4. 顯示中心：播放時，頁面下方會出現巨大的文字顯示區，專注呈現當前詞彙。
-         5. 答案檢索：播放完成後自動跳出清單，並提供「鎖定順序」的重複播放功能，增強訓練一致性。
+         這是一個專為長者設計的「詞語記憶訓練」單頁應用程式（SPA）。
+         1. 導覽與架構：採用單一卡片式設計，集中使用者的注意力。標題下方即為核心設定區。
+         2. 資訊架構：
+            - 設定區：將詞源、時間、數量以直覺的格狀排版呈現，並提供隱藏式詞彙庫檢視。
+            - 交互區：縮減按鈕體積至舒適比例，避免過度壓迫感，同時強化色彩對比。
+            - 顯示區：播放時使用最大化文字顯示（7xl-8xl），確保視覺清晰度。
+            - 結果區：以清單呈現答案，並嚴格執行「鎖定順序」的重播邏輯。
+         3. 用戶流程：設定參數 -> 聆聽訓練 -> 核對答案 -> (可選) 相同順序再挑戰以強化記憶。
     -->
 
     <div class="max-w-xl w-full settings-card rounded-[2.5rem] p-8 md:p-10 border border-white/60">
@@ -54,12 +55,12 @@
         </h1>
 
         <div class="space-y-8">
-            <!-- 詞源設定與查看按鈕 -->
+            <!-- 詞源設定 -->
             <section>
                 <div class="flex justify-between items-center mb-3 px-1">
                     <label class="text-sm font-bold text-slate-600 tracking-wide">詞語來源</label>
                     <button onclick="toggleVocabModal(true)" class="text-[11px] text-blue-500 hover:text-blue-700 underline font-medium transition cursor-pointer">
-                        🔍 查看 500 個內建詞彙
+                        🔍 查看約 300 個內建詞彙
                     </button>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -81,7 +82,7 @@
             </div>
 
             <!-- 自定義輸入區 -->
-            <div id="custom-input-section" class="hidden animate-fade-in">
+            <div id="custom-input-section" class="hidden">
                 <label class="block text-sm font-bold mb-3 text-slate-600 px-1">輸入指定詞語 (以逗號隔開)</label>
                 <textarea id="custom-words" class="w-full h-28 bg-white border border-slate-200 rounded-2xl p-4 focus:ring-2 focus:ring-blue-400/50 outline-none text-sm shadow-sm font-bold leading-relaxed" placeholder="例如：西瓜, 芒果, 荔枝">西瓜, 芒果, 荔枝</textarea>
             </div>
@@ -108,23 +109,23 @@
                     <button onclick="closeAnswer()" class="text-xs text-slate-400 hover:text-slate-600 font-bold px-2 transition">關閉</button>
                 </div>
             </div>
-            <div id="answer-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-2 scrollbar-thin"></div>
-            <div id="total-stats" class="mt-5 pt-3 border-t border-slate-50 text-right text-slate-400 text-[10px] font-bold uppercase tracking-widest"></div>
+            <div id="answer-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-2"></div>
+            <div id="total-stats" class="mt-5 pt-3 border-t border-slate-50 text-right text-slate-400 text-[10px] font-bold tracking-widest uppercase"></div>
         </div>
     </div>
 
     <!-- 播放顯示區域 -->
     <div id="display-area" class="mt-12 flex flex-col items-center justify-center relative w-full h-48 overflow-hidden pointer-events-none">
         <div id="current-word" class="text-7xl md:text-8xl font-black text-slate-800 opacity-0 transition-opacity duration-300 text-center px-4 drop-shadow-xl tracking-tighter">READY</div>
-        <div id="progress" class="mt-8 text-blue-600 text-sm font-black bg-white/50 px-5 py-1.5 rounded-full border border-white/50 shadow-sm transition-all duration-300"></div>
+        <div id="progress" class="mt-8 text-blue-600 text-sm font-black bg-white/50 px-5 py-1.5 rounded-full border border-white/50 shadow-sm transition-all"></div>
     </div>
 
     <!-- 詞彙庫彈窗 -->
     <div id="vocab-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md">
-        <div class="bg-white rounded-[2.5rem] w-full max-w-2xl h-[75vh] flex flex-col overflow-hidden shadow-2xl border border-white/20">
+        <div class="bg-white rounded-[2.5rem] w-full max-w-2xl h-[75vh] flex flex-col overflow-hidden shadow-2xl">
             <div class="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
                 <h3 class="text-lg font-black text-slate-800 flex items-center">
-                    <span class="mr-2">📚</span> 內建詞彙庫 <span class="ml-2 text-xs font-bold text-blue-400 bg-blue-50 px-2 py-0.5 rounded-lg">500 詞</span>
+                    <span class="mr-2">📚</span> 內建詞彙庫 <span class="ml-2 text-xs font-bold text-blue-400 bg-blue-50 px-2 py-0.5 rounded-lg">約 300 詞</span>
                 </h3>
                 <button onclick="toggleVocabModal(false)" class="text-slate-300 hover:text-slate-500 text-3xl font-light transition">&times;</button>
             </div>
@@ -144,10 +145,10 @@
 
     <script>
         // <!-- Visualization & Content Choices:
-        //      1. UI視覺：採用微卡片式設計，按鈕大小縮減為標準高度，增加圓角弧度（2.5rem），營造更親切、舒適的質感。
-        //      2. 顏色策略：背景維持明亮的 #FFEF96，主互動按鈕改為具備深淺層次感的藍色，符合專業與科技感。
-        //      3. 語音優化：保留 1.2 秒啟動延遲，避免 Web Speech API 初始化時的音軌截斷。
-        //      4. 無障礙：文字大小針對長者需求維持高對比與大字級，但在設定介面上更注重平衡。
+        //      - Data Storage: 精簡後的隨機詞庫存儲在 JS 陣列中，確保零延遲讀取。
+        //      - TTS Warmup: 語音引擎初始化有 1.2 秒的靜默預熱期，防止第一個單詞的首音節被截斷。
+        //      - Word Logic: "Replay" 功能直接調用 currentSessionWords 歷史順序，不重新洗牌。
+        //      - Accessibility: 採用標準國語詞彙，排除台語音譯詞。
         // -->
         // <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 
@@ -158,16 +159,24 @@
         let currentSessionWords = []; 
         const synth = window.speechSynthesis;
         
+        // 精簡後的約 300 個國語詞彙
         const randomPool = [
-            "蘋果", "香蕉", "鳳梨", "西瓜", "芭樂", "蓮霧", "葡萄", "芒果", "荔枝", "龍眼", "橘子", "柳丁", "木瓜", "水蜜桃", "草莓", "櫻桃", "奇異果", "柚子", "甘蔗", "番茄", "哈密瓜", "檸檬", "釋迦", "琵琶", "桑葚", "酪梨", "橄欖", "椰子", "楊桃", "紅龍果", "百香果", "水梨", "金桔", "山竹", "無花果",
-            "高麗菜", "空心菜", "菠菜", "地瓜葉", "花椰菜", "茄子", "絲瓜", "苦瓜", "冬瓜", "南瓜", "芹菜", "香菜", "蔥花", "薑片", "蒜頭", "地瓜", "馬鈴薯", "玉米", "小黃瓜", "白蘿蔔", "紅蘿蔔", "洋蔥", "四季豆", "青椒", "香菇", "金針菇", "木耳", "竹筍", "青江菜", "小白菜", "蘆筍", "甜椒", "韭菜", "豆芽菜", "秋葵", "大白菜", "莧菜", "芥蘭", "九層塔", "山藥", "蓮藕", "牛蒡", "荸薺", "西洋芹",
-            "豆漿", "米漿", "飯糰", "燒餅", "油條", "饅頭", "肉包", "菜包", "三明治", "蛋餅", "蘿蔔糕", "鹹粥", "麵線", "滷肉飯", "牛肉麵", "餛飩湯", "水餃", "蔥油餅", "刈包", "涼麵", "麻糬", "豆花", "紅豆湯", "綠豆湯", "花生仁湯", "愛玉", "仙草", "鳳梨酥", "太陽餅", "牛軋糖", "爆米花", "雞蛋糕", "潤餅", "碗粿", "肉粽", "蚵仔煎", "臭豆腐", "豬血糕", "大腸包小腸", "甜不辣", "鹽酥雞", "珍珠奶茶", "雞排", "水煎包", "胡椒餅", "車輪餅", "筒仔米糕", "鼎邊趖", "擔仔麵", "彰化肉圓", "大腸麵線", "蚵仔酥", "客家小炒", "鳳梨苦瓜雞", "紅龜粿", "發粿", "草仔粿", "糖葫蘆", "龍鬚糖", "狀元糕", "涼糕", "捲餅", "煎餃", "鍋貼", "生煎包", "豬血湯", "苦瓜排骨湯", "貢丸湯", "魚丸湯", "四神湯", "酸辣湯", "味噌湯", "蛋花湯", "冬粉", "米粉", "意麵", "切仔麵", "油飯", "米苔目",
-            "茶葉", "咖啡", "烏龍茶", "綠茶", "紅茶", "鐵觀音", "普洱茶", "檸檬汁", "甘蔗汁", "椰子水", "冬瓜茶", "酸梅湯", "蜂蜜水", "醬油", "白醋", "食鹽", "白糖", "胡椒粉", "麻油", "辣椒醬", "番茄醬", "沙茶醬", "米酒", "蠔油", "咖哩",
-            "電視", "遙控器", "沙發", "電風扇", "冷氣機", "冰箱", "洗衣機", "烘衣機", "熱水瓶", "電鍋", "烤箱", "微波爐", "瓦斯爐", "筷子", "湯匙", "碗盤", "茶壺", "茶杯", "大同電鍋", "掃帚", "拖把", "水瓶", "杯子", "剪刀", "指甲剪", "膠帶", "手電筒", "電池", "扇子", "老花眼鏡", "柺杖", "梳子", "鏡子", "牙膏", "牙刷", "毛巾", "肥皂", "洗髮精", "沐浴乳", "刮鬍刀", "帽子", "鞋子", "襪子", "手錶", "雨傘", "雨衣", "錢包", "鑰匙", "指甲油", "鬧鐘", "縫紉機", "垃圾桶", "抹布", "衣架", "衣夾", "燙衣板", "電熨斗", "吹風機", "枕頭", "棉被", "床墊", "衣櫃", "五斗櫃", "書架", "書桌", "椅子", "地毯", "窗簾", "檯燈", "手帕", "口罩", "暖暖包", "體溫計", "藥箱",
-            "公園", "菜市場", "超級市場", "便利商店", "藥局", "醫院", "診所", "郵局", "銀行", "圖書館", "土地公廟", "捷運站", "火車站", "公車站", "學校", "警察局", "理髮廳", "美容院", "麵包店", "文具店", "五金行", "餐廳", "電影院", "動物園", "博物館", "游泳池", "操場", "涼亭", "百貨公司", "體育館", "文化中心", "城隍廟", "中藥行", "雜貨店", "書店", "照相館", "花店", "洗衣店", "加油站", "碼頭",
-            "太陽", "月亮", "星星", "雲朵", "彩虹", "下雨", "刮風", "閃電", "打雷", "森林", "大海", "河流", "小溪", "山脈", "草地", "花園", "泥土", "石頭", "榕樹", "松樹", "竹林", "玫瑰花", "百合花", "菊花", "蘭花", "向日葵", "桂花", "茉莉花", "蝴蝶", "蜜蜂", "螞蟻", "蜻蜓", "螢火蟲", "蟬鳴", "麻雀", "白鷺鷥", "狗狗", "貓咪", "兔子", "烏龜", "金魚", "小鴨", "公雞", "母雞", "大象", "老虎", "長頸鹿", "獅子", "猴子", "松鼠", "啄木鳥", "海豚", "鯨魚", "企鵝", "海鷗", "珊瑚", "瀑布", "露水", "霜雪", "霧氣",
-            "眼睛", "鼻子", "嘴巴", "耳朵", "雙手", "雙腳", "散步", "爬山", "下棋", "泡茶", "聊天", "聽廣播", "看電視", "寫字", "畫畫", "唱歌", "跳舞", "伸展操", "打太極", "澆花", "買菜", "煮飯", "洗碗", "睡覺", "起床", "刷牙", "洗臉", "洗澡", "換衣服", "運動", "深呼吸", "剪指甲", "梳頭髮", "穿鞋子", "綁鞋帶", "拿筷子", "拍皮球", "丟沙包", "剪紙", "摺紙", "整理環境", "讀報紙", "戴眼鏡", "聽音樂", "看夕陽", "盪鞦韆", "野餐", "拜拜", "祈禱", "拍手",
-            "農曆", "春節", "端午節", "中秋節", "元宵節", "紅包", "春聯", "炮仗", "月餅", "柚子", "龍舟", "燈籠", "平安符", "香火", "算盤", "印章", "宣紙", "毛筆", "墨汁", "硯台", "旗袍", "斗笠", "蓑衣", "扁擔", "稻田", "秧苗", "水牛", "磨坊", "老家", "回憶", "笑容", "健康", "平安", "快樂", "幸福", "團圓", "福氣", "如意", "陀螺", "毽子", "布袋戲", "紙風車", "彈珠", "抽籤", "大富翁", "風箏", "紅龜粿", "香包", "爆竹"
+            // 水果
+            "蘋果", "香蕉", "鳳梨", "西瓜", "芭樂", "葡萄", "芒果", "橘子", "柳丁", "木瓜", "草莓", "櫻桃", "奇異果", "哈密瓜", "檸檬", "水梨", "百香果", "釋迦", "水蜜桃", "蓮霧",
+            // 蔬菜
+            "高麗菜", "空心菜", "菠菜", "地瓜葉", "花椰菜", "茄子", "絲瓜", "苦瓜", "冬瓜", "南瓜", "芹菜", "蔥花", "薑片", "蒜頭", "地瓜", "馬鈴薯", "玉米", "小黃瓜", "白蘿蔔", "紅蘿蔔", "洋蔥", "四季豆", "青椒", "香菇", "金針菇", "木耳", "竹筍", "小白菜", "蘆筍",
+            // 食物/飲料
+            "滷肉飯", "牛肉麵", "餛飩湯", "水餃", "蔥油餅", "涼麵", "豆花", "紅豆湯", "綠豆湯", "花生湯", "愛玉", "仙草", "鳳梨酥", "太陽餅", "牛軋糖", "雞蛋糕", "麵線", "飯糰", "燒餅", "油條", "饅頭", "包子", "三明治", "蛋餅", "蘿蔔糕", "鹹粥", "豆漿", "米漿", "茶葉", "咖啡", "紅茶", "綠茶", "果汁", "牛奶", "汽水",
+            // 家用品
+            "電視", "遙控器", "沙發", "電風扇", "冷氣機", "冰箱", "洗衣機", "電鍋", "烤箱", "微波爐", "筷子", "湯匙", "碗盤", "茶杯", "大同電鍋", "掃帚", "拖把", "水瓶", "剪刀", "手電筒", "電池", "扇子", "老花眼鏡", "柺杖", "梳子", "鏡子", "牙膏", "牙刷", "毛巾", "肥皂", "洗髮精", "沐浴乳", "刮鬍刀", "帽子", "鞋子", "襪子", "手錶", "雨傘", "雨衣", "錢包", "鑰匙", "鬧鐘", "棉被", "枕頭", "衣服", "口罩",
+            // 地點
+            "公園", "菜市場", "超市", "超商", "藥局", "醫院", "診所", "郵局", "銀行", "圖書館", "土地公廟", "捷運站", "火車站", "公車站", "學校", "警察局", "理髮廳", "美容院", "麵包店", "文具店", "五金行", "餐廳", "電影院", "動物園", "游泳池", "操場", "涼亭", "加油站", "碼頭",
+            // 自然/動物
+            "太陽", "月亮", "星星", "雲朵", "彩虹", "下雨", "刮風", "閃電", "打雷", "森林", "大海", "河流", "小溪", "山脈", "草地", "花園", "泥土", "石頭", "榕樹", "松樹", "玫瑰花", "百合花", "向日葵", "茉莉花", "蝴蝶", "蜜蜂", "螞蟻", "蜻蜓", "螢火蟲", "麻雀", "白鷺鷥", "狗狗", "貓咪", "兔子", "烏龜", "金魚", "小鴨", "公雞", "母雞", "大象", "老虎", "猴子", "松鼠",
+            // 動作
+            "散步", "爬山", "下棋", "泡茶", "聊天", "聽廣播", "看電視", "寫字", "畫畫", "唱歌", "跳舞", "伸展操", "打太極", "澆花", "買菜", "煮飯", "洗碗", "睡覺", "起床", "刷牙", "洗臉", "洗澡", "換衣服", "深呼吸", "剪指甲", "梳頭髮", "穿鞋子", "綁鞋帶", "讀報紙", "拍手",
+            // 懷舊/節慶
+            "春節", "端午節", "中秋節", "元宵節", "紅包", "春聯", "月餅", "柚子", "龍舟", "燈籠", "平安符", "算盤", "印章", "宣紙", "毛筆", "墨汁", "旗袍", "斗笠", "蓑衣", "扁擔", "稻田", "秧苗", "水牛", "老家", "回憶", "笑容", "健康", "平安", "快樂", "幸福", "團圓", "福氣", "如意", "陀螺", "毽子", "布袋戲", "風箏"
         ];
 
         function getBestVoice() {
@@ -243,7 +252,7 @@
                 `;
                 list.appendChild(item);
             });
-            stats.innerText = `Total: ${historyList.length}`;
+            stats.innerText = `COUNT: ${historyList.length}`;
         }
 
         function startChallenge(isReplay = false) {
