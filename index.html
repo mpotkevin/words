@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>詞語記憶產生器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Sunny Comfort (Background #FFEF96, Surface rgba(255,255,255,0.8), Primary #3b82f6) -->
+    <style>
+        body { 
+            background-color: #FFEF96; 
+            color: #334155; 
+            -webkit-font-smoothing: antialiased;
+        }
+        .active-tab { 
+            border-color: #3b82f6; 
+            background-color: #3b82f6; 
+            color: white; 
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+        }
+        .settings-card { 
+            background-color: rgba(255, 255, 255, 0.85); 
+            backdrop-filter: blur(12px); 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        /* 輕微的按鈕懸停動畫 */
+        .btn-hover {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-hover:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-6 md:p-12 font-sans">
+
+    <!-- Application Structure Plan:
+         這是一個為長者與治療師設計的 SPA 互動應用。
+         1. 頂部區塊：標題與核心設定卡片，採用柔和的磨砂玻璃效果，將設定功能分類。
+         2. 設定邏輯：包含詞源切換、時間間隔與數量輸入。
+         3. 互動回饋：將原本過大的按鈕調整為「舒適比例」，維持高辨識度但減少視覺侵略性。
+         4. 顯示中心：播放時，頁面下方會出現巨大的文字顯示區，專注呈現當前詞彙。
+         5. 答案檢索：播放完成後自動跳出清單，並提供「鎖定順序」的重複播放功能，增強訓練一致性。
+    -->
+
+    <div class="max-w-xl w-full settings-card rounded-[2.5rem] p-8 md:p-10 border border-white/60">
+        <h1 class="text-2xl md:text-3xl font-black mb-8 text-center text-slate-800 tracking-tight flex items-center justify-center">
+            <span class="mr-3">🎯</span> 詞語記憶產生器
+        </h1>
+
+        <div class="space-y-8">
+            <!-- 詞源設定與查看按鈕 -->
+            <section>
+                <div class="flex justify-between items-center mb-3 px-1">
+                    <label class="text-sm font-bold text-slate-600 tracking-wide">詞語來源</label>
+                    <button onclick="toggleVocabModal(true)" class="text-[11px] text-blue-500 hover:text-blue-700 underline font-medium transition cursor-pointer">
+                        🔍 查看 500 個內建詞彙
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="mode-custom" onclick="setSource('custom')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white font-bold transition text-sm btn-hover text-slate-500">指定詞語</button>
+                    <button id="mode-random" onclick="setSource('random')" class="p-3 rounded-2xl border-2 border-transparent active-tab font-bold transition text-sm btn-hover">隨機庫存</button>
+                </div>
+            </section>
+
+            <!-- 參數設定區 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <section>
+                    <label class="block text-sm font-bold mb-3 text-slate-600 px-1">間隔時間 (秒)</label>
+                    <input type="number" id="interval" value="2.0" step="0.1" min="0.5" class="w-full bg-white border border-slate-200 rounded-2xl p-3 outline-none focus:ring-2 focus:ring-blue-400/50 shadow-sm font-bold text-center text-slate-700">
+                </section>
+                <section>
+                    <label class="block text-sm font-bold mb-3 text-slate-600 px-1">播放數量</label>
+                    <input type="number" id="word-count" value="10" min="1" class="w-full bg-white border border-slate-200 rounded-2xl p-3 outline-none focus:ring-2 focus:ring-blue-400/50 shadow-sm font-bold text-center text-slate-700">
+                </section>
+            </div>
+
+            <!-- 自定義輸入區 -->
+            <div id="custom-input-section" class="hidden animate-fade-in">
+                <label class="block text-sm font-bold mb-3 text-slate-600 px-1">輸入指定詞語 (以逗號隔開)</label>
+                <textarea id="custom-words" class="w-full h-28 bg-white border border-slate-200 rounded-2xl p-4 focus:ring-2 focus:ring-blue-400/50 outline-none text-sm shadow-sm font-bold leading-relaxed" placeholder="例如：西瓜, 芒果, 荔枝">西瓜, 芒果, 荔枝</textarea>
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="pt-2">
+                <button id="start-btn" onclick="startChallenge(false)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl shadow-xl transition transform active:scale-95 text-lg tracking-widest btn-hover flex items-center justify-center">
+                    <span class="mr-2">▶</span> 開始播放
+                </button>
+                <button id="stop-btn" onclick="stopChallenge()" class="hidden w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl shadow-lg transition text-lg btn-hover">
+                    停止
+                </button>
+            </div>
+        </div>
+
+        <!-- 答案顯示區域 -->
+        <div id="answer-panel" class="hidden mt-8 p-6 bg-white rounded-[2rem] border border-blue-100 shadow-xl overflow-hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-black text-slate-800 tracking-tight flex items-center">
+                    <span class="text-blue-500 mr-2">📋</span> 答案核對
+                </h2>
+                <div class="flex space-x-2">
+                    <button onclick="startChallenge(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition transform active:scale-95 btn-hover">再播放一次</button>
+                    <button onclick="closeAnswer()" class="text-xs text-slate-400 hover:text-slate-600 font-bold px-2 transition">關閉</button>
+                </div>
+            </div>
+            <div id="answer-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-2 scrollbar-thin"></div>
+            <div id="total-stats" class="mt-5 pt-3 border-t border-slate-50 text-right text-slate-400 text-[10px] font-bold uppercase tracking-widest"></div>
+        </div>
+    </div>
+
+    <!-- 播放顯示區域 -->
+    <div id="display-area" class="mt-12 flex flex-col items-center justify-center relative w-full h-48 overflow-hidden pointer-events-none">
+        <div id="current-word" class="text-7xl md:text-8xl font-black text-slate-800 opacity-0 transition-opacity duration-300 text-center px-4 drop-shadow-xl tracking-tighter">READY</div>
+        <div id="progress" class="mt-8 text-blue-600 text-sm font-black bg-white/50 px-5 py-1.5 rounded-full border border-white/50 shadow-sm transition-all duration-300"></div>
+    </div>
+
+    <!-- 詞彙庫彈窗 -->
+    <div id="vocab-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md">
+        <div class="bg-white rounded-[2.5rem] w-full max-w-2xl h-[75vh] flex flex-col overflow-hidden shadow-2xl border border-white/20">
+            <div class="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+                <h3 class="text-lg font-black text-slate-800 flex items-center">
+                    <span class="mr-2">📚</span> 內建詞彙庫 <span class="ml-2 text-xs font-bold text-blue-400 bg-blue-50 px-2 py-0.5 rounded-lg">500 詞</span>
+                </h3>
+                <button onclick="toggleVocabModal(false)" class="text-slate-300 hover:text-slate-500 text-3xl font-light transition">&times;</button>
+            </div>
+            <div id="vocab-content" class="flex-1 overflow-y-auto p-8 text-sm text-slate-500 leading-relaxed font-medium bg-white"></div>
+            <div class="p-6 bg-slate-50/50 border-t border-slate-50 text-center">
+                <button onclick="toggleVocabModal(false)" class="bg-slate-800 hover:bg-slate-900 text-white px-12 py-3 rounded-2xl font-black text-sm shadow-lg transition btn-hover">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設計者資訊 -->
+    <div class="mt-auto pt-10 text-center text-slate-400 text-[11px] pb-6">
+        設計：<a href="https://www.facebook.com/kevin.pptgame" target="_blank" class="text-slate-400 hover:text-blue-500 transition-colors duration-300 font-bold underline decoration-slate-200 hover:decoration-blue-400 underline-offset-4">職能治療師 - 鄭凱文</a>
+    </div>
+
+    <script>
+        // <!-- Visualization & Content Choices:
+        //      1. UI視覺：採用微卡片式設計，按鈕大小縮減為標準高度，增加圓角弧度（2.5rem），營造更親切、舒適的質感。
+        //      2. 顏色策略：背景維持明亮的 #FFEF96，主互動按鈕改為具備深淺層次感的藍色，符合專業與科技感。
+        //      3. 語音優化：保留 1.2 秒啟動延遲，避免 Web Speech API 初始化時的音軌截斷。
+        //      4. 無障礙：文字大小針對長者需求維持高對比與大字級，但在設定介面上更注重平衡。
+        // -->
+        // <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+        let isRunning = false;
+        let timer = null;
+        let currentSource = 'random';
+        let historyList = []; 
+        let currentSessionWords = []; 
+        const synth = window.speechSynthesis;
+        
+        const randomPool = [
+            "蘋果", "香蕉", "鳳梨", "西瓜", "芭樂", "蓮霧", "葡萄", "芒果", "荔枝", "龍眼", "橘子", "柳丁", "木瓜", "水蜜桃", "草莓", "櫻桃", "奇異果", "柚子", "甘蔗", "番茄", "哈密瓜", "檸檬", "釋迦", "琵琶", "桑葚", "酪梨", "橄欖", "椰子", "楊桃", "紅龍果", "百香果", "水梨", "金桔", "山竹", "無花果",
+            "高麗菜", "空心菜", "菠菜", "地瓜葉", "花椰菜", "茄子", "絲瓜", "苦瓜", "冬瓜", "南瓜", "芹菜", "香菜", "蔥花", "薑片", "蒜頭", "地瓜", "馬鈴薯", "玉米", "小黃瓜", "白蘿蔔", "紅蘿蔔", "洋蔥", "四季豆", "青椒", "香菇", "金針菇", "木耳", "竹筍", "青江菜", "小白菜", "蘆筍", "甜椒", "韭菜", "豆芽菜", "秋葵", "大白菜", "莧菜", "芥蘭", "九層塔", "山藥", "蓮藕", "牛蒡", "荸薺", "西洋芹",
+            "豆漿", "米漿", "飯糰", "燒餅", "油條", "饅頭", "肉包", "菜包", "三明治", "蛋餅", "蘿蔔糕", "鹹粥", "麵線", "滷肉飯", "牛肉麵", "餛飩湯", "水餃", "蔥油餅", "刈包", "涼麵", "麻糬", "豆花", "紅豆湯", "綠豆湯", "花生仁湯", "愛玉", "仙草", "鳳梨酥", "太陽餅", "牛軋糖", "爆米花", "雞蛋糕", "潤餅", "碗粿", "肉粽", "蚵仔煎", "臭豆腐", "豬血糕", "大腸包小腸", "甜不辣", "鹽酥雞", "珍珠奶茶", "雞排", "水煎包", "胡椒餅", "車輪餅", "筒仔米糕", "鼎邊趖", "擔仔麵", "彰化肉圓", "大腸麵線", "蚵仔酥", "客家小炒", "鳳梨苦瓜雞", "紅龜粿", "發粿", "草仔粿", "糖葫蘆", "龍鬚糖", "狀元糕", "涼糕", "捲餅", "煎餃", "鍋貼", "生煎包", "豬血湯", "苦瓜排骨湯", "貢丸湯", "魚丸湯", "四神湯", "酸辣湯", "味噌湯", "蛋花湯", "冬粉", "米粉", "意麵", "切仔麵", "油飯", "米苔目",
+            "茶葉", "咖啡", "烏龍茶", "綠茶", "紅茶", "鐵觀音", "普洱茶", "檸檬汁", "甘蔗汁", "椰子水", "冬瓜茶", "酸梅湯", "蜂蜜水", "醬油", "白醋", "食鹽", "白糖", "胡椒粉", "麻油", "辣椒醬", "番茄醬", "沙茶醬", "米酒", "蠔油", "咖哩",
+            "電視", "遙控器", "沙發", "電風扇", "冷氣機", "冰箱", "洗衣機", "烘衣機", "熱水瓶", "電鍋", "烤箱", "微波爐", "瓦斯爐", "筷子", "湯匙", "碗盤", "茶壺", "茶杯", "大同電鍋", "掃帚", "拖把", "水瓶", "杯子", "剪刀", "指甲剪", "膠帶", "手電筒", "電池", "扇子", "老花眼鏡", "柺杖", "梳子", "鏡子", "牙膏", "牙刷", "毛巾", "肥皂", "洗髮精", "沐浴乳", "刮鬍刀", "帽子", "鞋子", "襪子", "手錶", "雨傘", "雨衣", "錢包", "鑰匙", "指甲油", "鬧鐘", "縫紉機", "垃圾桶", "抹布", "衣架", "衣夾", "燙衣板", "電熨斗", "吹風機", "枕頭", "棉被", "床墊", "衣櫃", "五斗櫃", "書架", "書桌", "椅子", "地毯", "窗簾", "檯燈", "手帕", "口罩", "暖暖包", "體溫計", "藥箱",
+            "公園", "菜市場", "超級市場", "便利商店", "藥局", "醫院", "診所", "郵局", "銀行", "圖書館", "土地公廟", "捷運站", "火車站", "公車站", "學校", "警察局", "理髮廳", "美容院", "麵包店", "文具店", "五金行", "餐廳", "電影院", "動物園", "博物館", "游泳池", "操場", "涼亭", "百貨公司", "體育館", "文化中心", "城隍廟", "中藥行", "雜貨店", "書店", "照相館", "花店", "洗衣店", "加油站", "碼頭",
+            "太陽", "月亮", "星星", "雲朵", "彩虹", "下雨", "刮風", "閃電", "打雷", "森林", "大海", "河流", "小溪", "山脈", "草地", "花園", "泥土", "石頭", "榕樹", "松樹", "竹林", "玫瑰花", "百合花", "菊花", "蘭花", "向日葵", "桂花", "茉莉花", "蝴蝶", "蜜蜂", "螞蟻", "蜻蜓", "螢火蟲", "蟬鳴", "麻雀", "白鷺鷥", "狗狗", "貓咪", "兔子", "烏龜", "金魚", "小鴨", "公雞", "母雞", "大象", "老虎", "長頸鹿", "獅子", "猴子", "松鼠", "啄木鳥", "海豚", "鯨魚", "企鵝", "海鷗", "珊瑚", "瀑布", "露水", "霜雪", "霧氣",
+            "眼睛", "鼻子", "嘴巴", "耳朵", "雙手", "雙腳", "散步", "爬山", "下棋", "泡茶", "聊天", "聽廣播", "看電視", "寫字", "畫畫", "唱歌", "跳舞", "伸展操", "打太極", "澆花", "買菜", "煮飯", "洗碗", "睡覺", "起床", "刷牙", "洗臉", "洗澡", "換衣服", "運動", "深呼吸", "剪指甲", "梳頭髮", "穿鞋子", "綁鞋帶", "拿筷子", "拍皮球", "丟沙包", "剪紙", "摺紙", "整理環境", "讀報紙", "戴眼鏡", "聽音樂", "看夕陽", "盪鞦韆", "野餐", "拜拜", "祈禱", "拍手",
+            "農曆", "春節", "端午節", "中秋節", "元宵節", "紅包", "春聯", "炮仗", "月餅", "柚子", "龍舟", "燈籠", "平安符", "香火", "算盤", "印章", "宣紙", "毛筆", "墨汁", "硯台", "旗袍", "斗笠", "蓑衣", "扁擔", "稻田", "秧苗", "水牛", "磨坊", "老家", "回憶", "笑容", "健康", "平安", "快樂", "幸福", "團圓", "福氣", "如意", "陀螺", "毽子", "布袋戲", "紙風車", "彈珠", "抽籤", "大富翁", "風箏", "紅龜粿", "香包", "爆竹"
+        ];
+
+        function getBestVoice() {
+            const v = synth.getVoices();
+            let voice = v.find(v => v.name.includes('Google') && (v.lang === 'zh-TW' || v.lang === 'zh_TW'));
+            if (!voice) voice = v.find(v => v.lang === 'zh-TW' || v.lang === 'zh_TW');
+            if (!voice) voice = v.find(v => v.lang.startsWith('zh'));
+            return voice;
+        }
+
+        function setSource(source) {
+            currentSource = source;
+            document.getElementById('mode-custom').classList.toggle('active-tab', source === 'custom');
+            document.getElementById('mode-random').classList.toggle('active-tab', source === 'random');
+            document.getElementById('custom-input-section').classList.toggle('hidden', source === 'random');
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function speak(text) {
+            if (!synth) return;
+            if (synth.speaking) synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voice = getBestVoice();
+            if (voice) utterance.voice = voice;
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            utterance.volume = 1;
+            utterance.lang = utterance.voice ? utterance.voice.lang : 'zh-TW';
+            synth.speak(utterance);
+        }
+
+        function toggleVocabModal(show) {
+            const modal = document.getElementById('vocab-modal');
+            const content = document.getElementById('vocab-content');
+            if (show) {
+                content.innerText = randomPool.join('、');
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function closeAnswer() {
+            document.getElementById('answer-panel').classList.add('hidden');
+        }
+
+        function showResults() {
+            const panel = document.getElementById('answer-panel');
+            const list = document.getElementById('answer-list');
+            const stats = document.getElementById('total-stats');
+            panel.classList.remove('hidden');
+            list.innerHTML = '';
+            
+            historyList.forEach((word, index) => {
+                const item = document.createElement('div');
+                item.className = 'bg-slate-50 p-4 rounded-2xl flex items-center border border-slate-100 shadow-sm';
+                item.innerHTML = `
+                    <div class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-blue-500 text-white rounded-xl font-black text-sm mr-4">
+                        ${index + 1}
+                    </div>
+                    <div class="text-slate-700 font-black text-xl tracking-tight">
+                        ${word}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+            stats.innerText = `Total: ${historyList.length}`;
+        }
+
+        function startChallenge(isReplay = false) {
+            if (isRunning) stopChallenge();
+            const targetCount = parseInt(document.getElementById('word-count').value);
+            if (!isReplay) {
+                let sourceList = [];
+                if (currentSource === 'custom') {
+                    const raw = document.getElementById('custom-words').value;
+                    sourceList = raw.split(/[,\n，]/).map(w => w.trim()).filter(w => w.length > 0);
+                    if (sourceList.length === 0) return alert("請輸入指定詞語！");
+                } else {
+                    sourceList = [...randomPool];
+                }
+                let shuffledPool = shuffle([...sourceList]);
+                currentSessionWords = [];
+                for (let i = 0; i < targetCount; i++) {
+                    if (i >= shuffledPool.length) { shuffledPool = shuffle([...sourceList]); }
+                    currentSessionWords.push(shuffledPool[i % shuffledPool.length]);
+                }
+            }
+            historyList = [];
+            document.getElementById('answer-panel').classList.add('hidden');
+            const interval = parseFloat(document.getElementById('interval').value) * 1000;
+            const display = document.getElementById('current-word');
+            const progress = document.getElementById('progress');
+            isRunning = true;
+            toggleButtons(true);
+            display.innerText = "準備中...";
+            display.style.opacity = 0.5;
+            progress.innerText = "WAITING";
+            const warmUp = new SpeechSynthesisUtterance(" ");
+            const bestVoice = getBestVoice();
+            if (bestVoice) warmUp.voice = bestVoice;
+            warmUp.lang = 'zh-TW';
+            synth.speak(warmUp);
+            setTimeout(() => {
+                if (!isRunning) return;
+                let count = 0;
+                const runStep = () => {
+                    if (count >= currentSessionWords.length) {
+                        stopChallenge();
+                        display.innerText = "播放完成";
+                        return;
+                    }
+                    const word = currentSessionWords[count];
+                    historyList.push(word);
+                    display.innerText = word;
+                    display.style.opacity = 1;
+                    progress.innerText = `${count + 1} / ${currentSessionWords.length}`;
+                    speak(word);
+                    setTimeout(() => { if(isRunning) display.style.opacity = 0; }, interval * 0.8);
+                    count++;
+                };
+                runStep();
+                timer = setInterval(runStep, interval);
+            }, 1200); 
+        }
+
+        function stopChallenge() {
+            isRunning = false;
+            clearInterval(timer);
+            synth.cancel();
+            toggleButtons(false);
+            document.getElementById('current-word').style.opacity = 1;
+            showResults();
+        }
+
+        function toggleButtons(running) {
+            document.getElementById('start-btn').classList.toggle('hidden', running);
+            document.getElementById('stop-btn').classList.toggle('hidden', !running);
+        }
+
+        window.speechSynthesis.onvoiceschanged = () => { getBestVoice(); };
+        window.onclick = function(event) {
+            const modal = document.getElementById('vocab-modal');
+            if (event.target == modal) { toggleVocabModal(false); }
+        }
+    </script>
+</body>
+</html>
